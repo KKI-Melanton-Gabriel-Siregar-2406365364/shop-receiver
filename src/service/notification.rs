@@ -1,4 +1,5 @@
 use rocket::http::Status;
+use std::thread;
 
 use bambangshop_receiver::{Result, compose_error_response, APP_CONFIG};
 use crate::model::notification::Notification;
@@ -7,11 +8,39 @@ use crate::model::subscriber::SubscriberRequest;
 pub struct NotificationService;
 
 impl NotificationService {
-    pub fn subscribe(_product_type: String) -> Result<bool> {
-        Err(compose_error_response(
-            Status::NotImplemented,
-            String::from("Subscribe is not implemented yet."),
-        ))
+    pub fn subscribe(product_type: String) -> Result<bool> {
+        let subscriber = SubscriberRequest {
+            name: APP_CONFIG.get_instance_name().to_string(),
+            url: format!("{}/receive", APP_CONFIG.get_instance_root_url()),
+        };
+
+        let worker = thread::spawn(move || {
+            let runtime = rocket::tokio::runtime::Runtime::new();
+            if runtime.is_err() {
+                return false;
+            }
+
+            runtime
+                .unwrap()
+                .block_on(Self::subscribe_request(product_type, subscriber))
+        });
+
+        match worker.join() {
+            Ok(result) => {
+                if result {
+                    Ok(true)
+                } else {
+                    Err(compose_error_response(
+                        Status::BadGateway,
+                        String::from("Failed to subscribe to publisher."),
+                    ))
+                }
+            }
+            Err(_) => Err(compose_error_response(
+                Status::InternalServerError,
+                String::from("Subscription worker thread failed."),
+            )),
+        }
     }
 
     pub fn unsubscribe(_product_type: String) -> Result<bool> {
@@ -36,8 +65,20 @@ impl NotificationService {
         ))
     }
 
-    async fn subscribe_request(_product_type: String, _subscriber: SubscriberRequest) -> bool {
-        false
+    async fn subscribe_request(product_type: String, subscriber: SubscriberRequest) -> bool {
+        let endpoint = format!(
+            "{}/notification/subscribe/{}",
+            APP_CONFIG.get_publisher_root_url(),
+            product_type.to_uppercase()
+        );
+
+        bambangshop_receiver::REQWEST_CLIENT
+            .post(endpoint)
+            .json(&subscriber)
+            .send()
+            .await
+            .map(|response| response.status().is_success())
+            .unwrap_or(false)
     }
 
     async fn unsubscribe_request(_product_type: String, _url: String) -> bool {
