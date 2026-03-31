@@ -12,7 +12,9 @@ pub struct NotificationRepository;
 
 impl NotificationRepository {
     pub fn add(notification: Notification) -> Notification {
-        let _ = notification.clone();
+        if let Ok(mut notifications) = NOTIFICATIONS.write() {
+            notifications.push(notification.clone());
+        }
         notification
     }
 
