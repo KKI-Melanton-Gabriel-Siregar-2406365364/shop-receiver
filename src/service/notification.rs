@@ -82,11 +82,14 @@ impl NotificationService {
     }
 
     pub fn list_messages() -> Result<String> {
-        let _ = APP_CONFIG.get_instance_name();
-        Err(compose_error_response(
-            Status::NotImplemented,
-            String::from("List messages is not implemented yet."),
-        ))
+        let messages = NotificationRepository::list_all_as_string();
+        let header = format!("== {} Notifications ==\n", APP_CONFIG.get_instance_name());
+
+        if messages.is_empty() {
+            return Ok(format!("{}(no notifications yet)", header));
+        }
+
+        Ok(format!("{}{}", header, messages))
     }
 
     async fn subscribe_request(product_type: String, subscriber: SubscriberRequest) -> bool {
