@@ -19,6 +19,14 @@ impl NotificationRepository {
     }
 
     pub fn list_all_as_string() -> String {
-        String::new()
+        if let Ok(notifications) = NOTIFICATIONS.read() {
+            return notifications
+                .iter()
+                .map(|notification| notification.to_string())
+                .collect::<Vec<String>>()
+                .join("\n");
+        }
+
+        String::from("Failed to read notifications.")
     }
 }
