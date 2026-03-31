@@ -4,6 +4,7 @@ use std::thread;
 use bambangshop_receiver::{Result, compose_error_response, APP_CONFIG};
 use crate::model::notification::Notification;
 use crate::model::subscriber::SubscriberRequest;
+use crate::repository::notification::NotificationRepository;
 
 pub struct NotificationService;
 
@@ -76,11 +77,8 @@ impl NotificationService {
         }
     }
 
-    pub fn receive_notification(_notification: Notification) -> Result<Notification> {
-        Err(compose_error_response(
-            Status::NotImplemented,
-            String::from("Receive notification is not implemented yet."),
-        ))
+    pub fn receive_notification(notification: Notification) -> Result<Notification> {
+        Ok(NotificationRepository::add(notification))
     }
 
     pub fn list_messages() -> Result<String> {
