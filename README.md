@@ -85,5 +85,8 @@ This is the place for you to write reflections:
 ### Mandatory (Subscriber) Reflections
 
 #### Reflection Subscriber-1
+1. `RwLock<Vec<Notification>>` is needed because notifications are stored in a global shared collection that can be accessed from multiple requests/threads. We need synchronization to prevent data races. `RwLock` is preferable here because read operations (listing messages) can happen concurrently, while writes (adding notification) remain exclusive.
+
+2. Rust does not allow unsafely mutable global state by default because it enforces memory safety and thread safety at compile time. A plain mutable static variable can cause race conditions and undefined behavior. `lazy_static` helps initialize global values safely at runtime, and wrappers like `RwLock`/`DashMap` provide controlled interior mutability.
 
 #### Reflection Subscriber-2
