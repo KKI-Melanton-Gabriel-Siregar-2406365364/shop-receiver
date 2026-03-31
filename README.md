@@ -90,3 +90,8 @@ This is the place for you to write reflections:
 2. Rust does not allow unsafely mutable global state by default because it enforces memory safety and thread safety at compile time. A plain mutable static variable can cause race conditions and undefined behavior. `lazy_static` helps initialize global values safely at runtime, and wrappers like `RwLock`/`DashMap` provide controlled interior mutability.
 
 #### Reflection Subscriber-2
+1. Yes, I explored outside the checklist, especially `src/lib.rs`, to understand how global config and shared HTTP client are initialized. This helped me connect how environment variables (`APP_INSTANCE_NAME`, `APP_PUBLISHER_ROOT_URL`) are used in service logic and why centralized config simplifies controller/service code.
+
+2. Observer pattern makes adding more subscribers straightforward: each receiver only needs to call subscribe, and publisher stores it without changing publisher business logic. Adding multiple publisher instances is possible, but coordination becomes more complex because each receiver must know which publisher to subscribe to, and consistency between publisher instances needs extra design (shared state/broker).
+
+3. I have used Postman collections and saved requests to repeatedly test subscribe/unsubscribe/receive/list flows. This is useful for both tutorial and future projects because it speeds up regression testing and documents API usage. Collection-level environments and request examples are especially helpful when testing multiple receiver instances on different ports.
